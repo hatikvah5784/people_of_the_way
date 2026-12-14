@@ -103,7 +103,10 @@ const LESSONS = [
   "從園子到園城"
 ];
 const CN = ["一","二","三","四","五","六","七","八","九","十"];
-const file = i => String(i + 1).padStart(2, "0") + ".mp3";
+// Actual file names on the server are "01 .mp3" … "10 .mp3" (with a space)
+const nn = i => String(i + 1).padStart(2, "0");
+const file = i => encodeURIComponent(nn(i) + " .mp3");   // → 01%20.mp3
+const nice = i => nn(i) + ".mp3";                         // name used when saving
 
 const list = document.getElementById("list");
 const audio = document.getElementById("audio");
@@ -124,7 +127,7 @@ LESSONS.forEach((title, i) => {
        <span class="num">${i + 1}</span>
        <span class="t"><small>第${CN[i]}課</small><span>${title}</span></span>
      </button>
-     <a class="dl" href="${file(i)}" download="${file(i)}" type="audio/mpeg" title="下載">下載</a>`;
+     <a class="dl" href="${file(i)}" download="${nice(i)}" type="audio/mpeg" title="下載">下載</a>`;
   li.querySelector("button").addEventListener("click", () => load(i, true));
   list.appendChild(li);
 });
@@ -147,6 +150,11 @@ function load(i, play, startAt){
   }
 }
 
+audio.addEventListener("error", () => {
+  if (current < 0 || !audio.getAttribute("src")) return;
+  const url = new URL(file(current), location.href).href;
+  now.innerHTML = `<b style="color:#c0392b">無法載入音檔：</b><a href="${url}" style="color:inherit">${decodeURIComponent(file(current))}</a>（請確認檔案已上傳到與 index.html 相同的資料夾）`;
+});
 audio.addEventListener("ended", () => { if (current < LESSONS.length - 1) load(current + 1, true); });
 audio.addEventListener("ratechange", () => { rate.value = String(audio.playbackRate); });
 let lastSave = 0;
